@@ -1,0 +1,1466 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WedPlanner - Gestion d'Événements</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=Montserrat:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #d4af37;
+            --primary-dark: #b8941f;
+            --secondary: #f5e6d3;
+            --accent: #8b7355;
+            --dark: #2c2416;
+            --bg: #faf8f5;
+            --text: #3a3a3a;
+            --text-light: #7a7a7a;
+            --white: #ffffff;
+            --success: #5aa469;
+            --danger: #c94f4f;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Montserrat', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+        }
+
+        /* Authentification */
+        .auth-screen {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #f5e6d3 0%, #faf8f5 50%, #f5e6d3 100%);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .auth-screen::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(212, 175, 55, 0.05) 1px, transparent 1px);
+            background-size: 30px 30px;
+            animation: float 20s linear infinite;
+        }
+
+        @keyframes float {
+            to { transform: translate(-50%, -50%); }
+        }
+
+        .auth-container {
+            background: var(--white);
+            padding: 3rem;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(212, 175, 55, 0.15);
+            max-width: 450px;
+            width: 90%;
+            position: relative;
+            z-index: 1;
+        }
+
+        .auth-logo {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .auth-logo h1 {
+            font-family: 'Playfair Display', serif;
+            font-size: 2.5rem;
+            color: var(--primary);
+            font-weight: 900;
+            margin-bottom: 0.5rem;
+        }
+
+        .auth-logo p {
+            color: var(--text-light);
+            font-size: 0.95rem;
+            font-weight: 300;
+        }
+
+        .auth-tabs {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            border-bottom: 2px solid var(--secondary);
+        }
+
+        .auth-tab {
+            flex: 1;
+            padding: 1rem;
+            background: none;
+            border: none;
+            font-family: 'Montserrat', sans-serif;
+            font-weight: 600;
+            color: var(--text-light);
+            cursor: pointer;
+            transition: all 0.3s;
+            position: relative;
+        }
+
+        .auth-tab.active {
+            color: var(--primary);
+        }
+
+        .auth-tab.active::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: var(--primary);
+        }
+
+        .auth-form {
+            display: none;
+        }
+
+        .auth-form.active {
+            display: block;
+            animation: fadeIn 0.3s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+            font-size: 0.9rem;
+            color: var(--text);
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 0.9rem 1rem;
+            border: 2px solid var(--secondary);
+            border-radius: 10px;
+            font-family: 'Montserrat', sans-serif;
+            font-size: 0.95rem;
+            transition: all 0.3s;
+            background: var(--bg);
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+            background: var(--white);
+        }
+
+        .btn-primary {
+            width: 100%;
+            padding: 1rem;
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: var(--white);
+            border: none;
+            border-radius: 10px;
+            font-family: 'Montserrat', sans-serif;
+            font-weight: 700;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(212, 175, 55, 0.3);
+        }
+
+        /* Application principale */
+        .app {
+            display: none;
+            min-height: 100vh;
+        }
+
+        .app.active {
+            display: block;
+        }
+
+        /* Header */
+        .app-header {
+            background: var(--white);
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .app-logo {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.8rem;
+            color: var(--primary);
+            font-weight: 900;
+        }
+
+        .app-header-right {
+            display: flex;
+            align-items: center;
+            gap: 1.5rem;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+        }
+
+        .user-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: var(--white);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+        }
+
+        .btn-logout {
+            padding: 0.6rem 1.2rem;
+            background: var(--secondary);
+            color: var(--text);
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-logout:hover {
+            background: var(--primary);
+            color: var(--white);
+        }
+
+        /* Navigation */
+        .app-nav {
+            background: var(--white);
+            padding: 1rem 2rem;
+            border-bottom: 1px solid var(--secondary);
+        }
+
+        .nav-tabs {
+            display: flex;
+            gap: 1rem;
+            overflow-x: auto;
+        }
+
+        .nav-tab {
+            padding: 0.8rem 1.5rem;
+            background: none;
+            border: none;
+            font-family: 'Montserrat', sans-serif;
+            font-weight: 600;
+            color: var(--text-light);
+            cursor: pointer;
+            transition: all 0.3s;
+            border-radius: 8px;
+            white-space: nowrap;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .nav-tab.active {
+            background: var(--primary);
+            color: var(--white);
+        }
+
+        .nav-tab:hover:not(.active) {
+            background: var(--secondary);
+        }
+
+        /* Contenu */
+        .app-content {
+            padding: 2rem;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+            animation: fadeIn 0.3s;
+        }
+
+        /* Dashboard */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: var(--white);
+            padding: 2rem;
+            border-radius: 15px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.05);
+            border-left: 4px solid var(--primary);
+        }
+
+        .stat-card h3 {
+            font-size: 0.9rem;
+            color: var(--text-light);
+            margin-bottom: 0.5rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .stat-value {
+            font-family: 'Playfair Display', serif;
+            font-size: 2.5rem;
+            color: var(--primary);
+            font-weight: 700;
+        }
+
+        /* RSVP */
+        .rsvp-list {
+            background: var(--white);
+            border-radius: 15px;
+            padding: 2rem;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.05);
+        }
+
+        .rsvp-item {
+            padding: 1.5rem;
+            border-bottom: 1px solid var(--secondary);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .rsvp-item:last-child {
+            border-bottom: none;
+        }
+
+        .rsvp-info h4 {
+            font-weight: 600;
+            margin-bottom: 0.3rem;
+        }
+
+        .rsvp-info p {
+            color: var(--text-light);
+            font-size: 0.9rem;
+        }
+
+        .rsvp-status {
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .rsvp-status.confirmed {
+            background: rgba(90, 164, 105, 0.1);
+            color: var(--success);
+        }
+
+        .rsvp-status.pending {
+            background: rgba(212, 175, 55, 0.1);
+            color: var(--primary);
+        }
+
+        .rsvp-status.declined {
+            background: rgba(201, 79, 79, 0.1);
+            color: var(--danger);
+        }
+
+        /* Plan de table */
+        .table-plan-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .table-card {
+            background: var(--white);
+            border-radius: 15px;
+            padding: 1.5rem;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.05);
+            border: 2px solid var(--secondary);
+            transition: all 0.3s;
+        }
+
+        .table-card:hover {
+            border-color: var(--primary);
+            transform: translateY(-5px);
+        }
+
+        .table-card h3 {
+            font-family: 'Playfair Display', serif;
+            color: var(--primary);
+            margin-bottom: 1rem;
+            font-size: 1.3rem;
+        }
+
+        .guest-list {
+            list-style: none;
+        }
+
+        .guest-list li {
+            padding: 0.5rem 0;
+            color: var(--text-light);
+            font-size: 0.9rem;
+        }
+
+        .add-table-btn {
+            padding: 1rem;
+            background: var(--secondary);
+            border: 2px dashed var(--primary);
+            border-radius: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            color: var(--primary);
+            cursor: pointer;
+            transition: all 0.3s;
+            min-height: 200px;
+        }
+
+        .add-table-btn:hover {
+            background: rgba(212, 175, 55, 0.1);
+        }
+
+        /* Galerie photos */
+        .photo-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 1rem;
+        }
+
+        .photo-card {
+            position: relative;
+            aspect-ratio: 1;
+            border-radius: 15px;
+            overflow: hidden;
+            cursor: pointer;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+            transition: all 0.3s;
+        }
+
+        .photo-card:hover {
+            transform: scale(1.05);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .photo-placeholder {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, var(--secondary), var(--bg));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3rem;
+            color: var(--primary);
+        }
+
+        .upload-zone {
+            border: 3px dashed var(--primary);
+            border-radius: 15px;
+            padding: 3rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            background: var(--white);
+        }
+
+        .upload-zone:hover {
+            background: rgba(212, 175, 55, 0.05);
+            border-color: var(--primary-dark);
+        }
+
+        .upload-zone input {
+            display: none;
+        }
+
+        /* Chat */
+        .chat-container {
+            background: var(--white);
+            border-radius: 15px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.05);
+            height: 600px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .chat-header {
+            padding: 1.5rem;
+            border-bottom: 1px solid var(--secondary);
+        }
+
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 1.5rem;
+        }
+
+        .message {
+            margin-bottom: 1.5rem;
+            display: flex;
+            gap: 1rem;
+        }
+
+        .message.own {
+            flex-direction: row-reverse;
+        }
+
+        .message-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: var(--white);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+
+        .message-content {
+            max-width: 60%;
+        }
+
+        .message.own .message-content {
+            text-align: right;
+        }
+
+        .message-bubble {
+            background: var(--secondary);
+            padding: 1rem 1.2rem;
+            border-radius: 15px;
+            display: inline-block;
+        }
+
+        .message.own .message-bubble {
+            background: var(--primary);
+            color: var(--white);
+        }
+
+        .message-time {
+            font-size: 0.75rem;
+            color: var(--text-light);
+            margin-top: 0.3rem;
+        }
+
+        .chat-input {
+            padding: 1.5rem;
+            border-top: 1px solid var(--secondary);
+            display: flex;
+            gap: 1rem;
+        }
+
+        .chat-input input {
+            flex: 1;
+            padding: 0.9rem 1rem;
+            border: 2px solid var(--secondary);
+            border-radius: 25px;
+            font-family: 'Montserrat', sans-serif;
+        }
+
+        .chat-input input:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .btn-send {
+            padding: 0.9rem 2rem;
+            background: var(--primary);
+            color: var(--white);
+            border: none;
+            border-radius: 25px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-send:hover {
+            background: var(--primary-dark);
+        }
+
+        /* Liste cadeaux */
+        .gifts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 2rem;
+        }
+
+        .gift-card {
+            background: var(--white);
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.05);
+            transition: all 0.3s;
+        }
+
+        .gift-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+
+        .gift-image {
+            width: 100%;
+            height: 200px;
+            background: linear-gradient(135deg, var(--secondary), var(--bg));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3rem;
+        }
+
+        .gift-content {
+            padding: 1.5rem;
+        }
+
+        .gift-content h3 {
+            font-family: 'Playfair Display', serif;
+            color: var(--text);
+            margin-bottom: 0.5rem;
+        }
+
+        .gift-price {
+            color: var(--primary);
+            font-weight: 700;
+            font-size: 1.3rem;
+            margin-bottom: 1rem;
+        }
+
+        .gift-status {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-top: 1rem;
+        }
+
+        .btn-reserve {
+            padding: 0.7rem 1.5rem;
+            background: var(--primary);
+            color: var(--white);
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-reserve:hover {
+            background: var(--primary-dark);
+        }
+
+        .btn-reserve.reserved {
+            background: var(--success);
+            cursor: default;
+        }
+
+        /* Modals */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.7);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: var(--white);
+            padding: 2rem;
+            border-radius: 20px;
+            max-width: 500px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .modal-header h2 {
+            font-family: 'Playfair Display', serif;
+            color: var(--primary);
+        }
+
+        .btn-close {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: var(--text-light);
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .app-header {
+                flex-direction: column;
+                gap: 1rem;
+            }
+
+            .app-content {
+                padding: 1rem;
+            }
+
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .message-content {
+                max-width: 80%;
+            }
+        }
+
+        /* Utilities */
+        .mb-2 { margin-bottom: 2rem; }
+        .mb-1 { margin-bottom: 1rem; }
+        .text-center { text-align: center; }
+
+        .section-title {
+            font-family: 'Playfair Display', serif;
+            font-size: 2rem;
+            color: var(--text);
+            margin-bottom: 1.5rem;
+        }
+
+        .btn-secondary {
+            padding: 0.8rem 1.5rem;
+            background: var(--secondary);
+            color: var(--text);
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-secondary:hover {
+            background: var(--primary);
+            color: var(--white);
+        }
+    </style>
+</head>
+<body>
+    <!-- Écran d'authentification -->
+    <div class="auth-screen" id="authScreen">
+        <div class="auth-container">
+            <div class="auth-logo">
+                <h1>WedPlanner</h1>
+                <p>Organisez votre événement parfait</p>
+            </div>
+
+            <div class="auth-tabs">
+                <button class="auth-tab active" onclick="switchAuthTab('login')">Connexion</button>
+                <button class="auth-tab" onclick="switchAuthTab('register')">Inscription</button>
+            </div>
+
+            <!-- Formulaire de connexion -->
+            <form class="auth-form active" id="loginForm" onsubmit="login(event)">
+                <div class="form-group">
+                    <label>Email</label>
+                    <input type="email" required placeholder="votre@email.com">
+                </div>
+                <div class="form-group">
+                    <label>Mot de passe</label>
+                    <input type="password" required placeholder="••••••••">
+                </div>
+                <button type="submit" class="btn-primary">Se connecter</button>
+            </form>
+
+            <!-- Formulaire d'inscription -->
+            <form class="auth-form" id="registerForm" onsubmit="register(event)">
+                <div class="form-group">
+                    <label>Nom de l'événement</label>
+                    <input type="text" required placeholder="Ex: Mariage Sophie & Marc">
+                </div>
+                <div class="form-group">
+                    <label>Type d'événement</label>
+                    <select required>
+                        <option value="">Sélectionner...</option>
+                        <option value="mariage">Mariage</option>
+                        <option value="anniversaire">Anniversaire</option>
+                        <option value="bapteme">Baptême</option>
+                        <option value="entreprise">Événement d'entreprise</option>
+                        <option value="autre">Autre</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Date de l'événement</label>
+                    <input type="date" required>
+                </div>
+                <div class="form-group">
+                    <label>Email</label>
+                    <input type="email" required placeholder="votre@email.com">
+                </div>
+                <div class="form-group">
+                    <label>Mot de passe</label>
+                    <input type="password" required placeholder="••••••••">
+                </div>
+                <div class="form-group">
+                    <label>Formule</label>
+                    <select required>
+                        <option value="">Sélectionner...</option>
+                        <option value="free">Gratuite - 50 invités max</option>
+                        <option value="premium">Premium - 150 invités - 29€/mois</option>
+                        <option value="ultimate">Ultimate - Invités illimités - 49€/mois</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn-primary">Créer mon compte</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Application principale -->
+    <div class="app" id="app">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="app-logo">WedPlanner</div>
+            <div class="app-header-right">
+                <div class="user-info">
+                    <div class="user-avatar" id="userAvatar">SM</div>
+                    <span id="userName">Sophie & Marc</span>
+                </div>
+                <button class="btn-logout" onclick="logout()">Déconnexion</button>
+            </div>
+        </header>
+
+        <!-- Navigation -->
+        <nav class="app-nav">
+            <div class="nav-tabs">
+                <button class="nav-tab active" onclick="switchTab('dashboard')">📊 Tableau de bord</button>
+                <button class="nav-tab" onclick="switchTab('rsvp')">✉️ RSVP</button>
+                <button class="nav-tab" onclick="switchTab('table')">🪑 Plan de table</button>
+                <button class="nav-tab" onclick="switchTab('gifts')">🎁 Liste cadeaux</button>
+                <button class="nav-tab" onclick="switchTab('photos')">📸 Photos</button>
+                <button class="nav-tab" onclick="switchTab('chat')">💬 Chat</button>
+            </div>
+        </nav>
+
+        <!-- Contenu -->
+        <div class="app-content">
+            <!-- Dashboard -->
+            <div class="tab-content active" id="tab-dashboard">
+                <h2 class="section-title">Tableau de bord</h2>
+                <div class="dashboard-grid">
+                    <div class="stat-card">
+                        <h3>Invités confirmés</h3>
+                        <div class="stat-value" id="confirmedGuests">45</div>
+                        <p style="color: var(--text-light); margin-top: 0.5rem;">sur 120 invités</p>
+                    </div>
+                    <div class="stat-card">
+                        <h3>Jours restants</h3>
+                        <div class="stat-value" id="daysLeft">87</div>
+                        <p style="color: var(--text-light); margin-top: 0.5rem;">jusqu'au grand jour</p>
+                    </div>
+                    <div class="stat-card">
+                        <h3>Cadeaux réservés</h3>
+                        <div class="stat-value" id="giftsReserved">12</div>
+                        <p style="color: var(--text-light); margin-top: 0.5rem;">sur 25 cadeaux</p>
+                    </div>
+                    <div class="stat-card">
+                        <h3>Photos partagées</h3>
+                        <div class="stat-value" id="photosCount">34</div>
+                        <p style="color: var(--text-light); margin-top: 0.5rem;">dans la galerie</p>
+                    </div>
+                </div>
+
+                <h3 class="mb-1">Activités récentes</h3>
+                <div class="rsvp-list">
+                    <div class="rsvp-item">
+                        <div class="rsvp-info">
+                            <h4>Marie Dupont a confirmé sa présence</h4>
+                            <p>Il y a 2 heures</p>
+                        </div>
+                    </div>
+                    <div class="rsvp-item">
+                        <div class="rsvp-info">
+                            <h4>Pierre Martin a réservé un cadeau</h4>
+                            <p>Il y a 5 heures</p>
+                        </div>
+                    </div>
+                    <div class="rsvp-item">
+                        <div class="rsvp-info">
+                            <h4>Julie Bernard a ajouté 3 photos</h4>
+                            <p>Hier à 18:30</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- RSVP -->
+            <div class="tab-content" id="tab-rsvp">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+                    <h2 class="section-title" style="margin: 0;">Gestion des invitations</h2>
+                    <button class="btn-primary" style="width: auto; padding: 0.8rem 1.5rem;" onclick="openModal('addGuest')">+ Ajouter un invité</button>
+                </div>
+
+                <div class="rsvp-list">
+                    <div class="rsvp-item">
+                        <div class="rsvp-info">
+                            <h4>Marie & Thomas Dupont</h4>
+                            <p>2 personnes • Invités le 15/01/2026</p>
+                        </div>
+                        <span class="rsvp-status confirmed">Confirmé</span>
+                    </div>
+                    <div class="rsvp-item">
+                        <div class="rsvp-info">
+                            <h4>Pierre Martin</h4>
+                            <p>1 personne • Invité le 15/01/2026</p>
+                        </div>
+                        <span class="rsvp-status pending">En attente</span>
+                    </div>
+                    <div class="rsvp-item">
+                        <div class="rsvp-info">
+                            <h4>Julie Bernard</h4>
+                            <p>1 personne • Invitée le 15/01/2026</p>
+                        </div>
+                        <span class="rsvp-status confirmed">Confirmé</span>
+                    </div>
+                    <div class="rsvp-item">
+                        <div class="rsvp-info">
+                            <h4>Famille Rousseau</h4>
+                            <p>4 personnes • Invités le 15/01/2026</p>
+                        </div>
+                        <span class="rsvp-status declined">Décliné</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Plan de table -->
+            <div class="tab-content" id="tab-table">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+                    <h2 class="section-title" style="margin: 0;">Plan de table</h2>
+                    <button class="btn-primary" style="width: auto; padding: 0.8rem 1.5rem;" onclick="openModal('addTable')">+ Ajouter une table</button>
+                </div>
+
+                <div class="table-plan-grid">
+                    <div class="table-card">
+                        <h3>Table 1 - Famille</h3>
+                        <p style="color: var(--text-light); margin-bottom: 1rem;">8 places / 8 occupées</p>
+                        <ul class="guest-list">
+                            <li>👤 Marie Dupont</li>
+                            <li>👤 Thomas Dupont</li>
+                            <li>👤 Jean Martin</li>
+                            <li>👤 Claire Martin</li>
+                            <li>👤 Paul Bernard</li>
+                            <li>👤 Sophie Bernard</li>
+                            <li>👤 Luc Petit</li>
+                            <li>👤 Anne Petit</li>
+                        </ul>
+                    </div>
+
+                    <div class="table-card">
+                        <h3>Table 2 - Amis</h3>
+                        <p style="color: var(--text-light); margin-bottom: 1rem;">10 places / 6 occupées</p>
+                        <ul class="guest-list">
+                            <li>👤 Julie Bernard</li>
+                            <li>👤 Marc Rousseau</li>
+                            <li>👤 Emma Laurent</li>
+                            <li>👤 Lucas Moreau</li>
+                            <li>👤 Sarah Dubois</li>
+                            <li>👤 Alex Fontaine</li>
+                            <li style="color: var(--primary);">+ 4 places disponibles</li>
+                        </ul>
+                    </div>
+
+                    <div class="table-card">
+                        <h3>Table 3 - Collègues</h3>
+                        <p style="color: var(--text-light); margin-bottom: 1rem;">8 places / 5 occupées</p>
+                        <ul class="guest-list">
+                            <li>👤 Pierre Leroy</li>
+                            <li>👤 Camille Simon</li>
+                            <li>👤 Antoine Michel</li>
+                            <li>👤 Laura Garcia</li>
+                            <li>👤 David Roux</li>
+                            <li style="color: var(--primary);">+ 3 places disponibles</li>
+                        </ul>
+                    </div>
+
+                    <div class="add-table-btn" onclick="openModal('addTable')">
+                        <div style="text-align: center;">
+                            <div style="font-size: 2rem; margin-bottom: 0.5rem;">+</div>
+                            <div>Ajouter une table</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Liste cadeaux -->
+            <div class="tab-content" id="tab-gifts">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+                    <h2 class="section-title" style="margin: 0;">Liste de cadeaux</h2>
+                    <button class="btn-primary" style="width: auto; padding: 0.8rem 1.5rem;" onclick="openModal('addGift')">+ Ajouter un cadeau</button>
+                </div>
+
+                <div class="gifts-grid">
+                    <div class="gift-card">
+                        <div class="gift-image">🍽️</div>
+                        <div class="gift-content">
+                            <h3>Service de table</h3>
+                            <p style="color: var(--text-light); font-size: 0.9rem;">Service complet pour 12 personnes</p>
+                            <div class="gift-price">250€</div>
+                            <div class="gift-status">
+                                <span style="color: var(--success); font-weight: 600;">✓ Réservé par Marie</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="gift-card">
+                        <div class="gift-image">☕</div>
+                        <div class="gift-content">
+                            <h3>Machine à café</h3>
+                            <p style="color: var(--text-light); font-size: 0.9rem;">Machine automatique haut de gamme</p>
+                            <div class="gift-price">450€</div>
+                            <div class="gift-status">
+                                <button class="btn-reserve" onclick="reserveGift(this)">Réserver</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="gift-card">
+                        <div class="gift-image">🛏️</div>
+                        <div class="gift-content">
+                            <h3>Parure de lit</h3>
+                            <p style="color: var(--text-light); font-size: 0.9rem;">Parure haut de gamme 240x260</p>
+                            <div class="gift-price">180€</div>
+                            <div class="gift-status">
+                                <button class="btn-reserve" onclick="reserveGift(this)">Réserver</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="gift-card">
+                        <div class="gift-image">✈️</div>
+                        <div class="gift-content">
+                            <h3>Voyage de noces</h3>
+                            <p style="color: var(--text-light); font-size: 0.9rem;">Participation au voyage</p>
+                            <div class="gift-price">Libre</div>
+                            <div class="gift-status">
+                                <button class="btn-reserve" onclick="reserveGift(this)">Participer</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Photos -->
+            <div class="tab-content" id="tab-photos">
+                <h2 class="section-title">Galerie photos</h2>
+                
+                <div class="upload-zone mb-2" onclick="document.getElementById('photoUpload').click()">
+                    <input type="file" id="photoUpload" accept="image/*" multiple onchange="uploadPhotos(event)">
+                    <div style="font-size: 3rem; margin-bottom: 1rem;">📸</div>
+                    <h3>Cliquez pour ajouter des photos</h3>
+                    <p style="color: var(--text-light); margin-top: 0.5rem;">ou glissez-déposez vos images ici</p>
+                </div>
+
+                <div class="photo-grid" id="photoGrid">
+                    <div class="photo-card">
+                        <div class="photo-placeholder">🎉</div>
+                    </div>
+                    <div class="photo-card">
+                        <div class="photo-placeholder">💑</div>
+                    </div>
+                    <div class="photo-card">
+                        <div class="photo-placeholder">🌸</div>
+                    </div>
+                    <div class="photo-card">
+                        <div class="photo-placeholder">🎂</div>
+                    </div>
+                    <div class="photo-card">
+                        <div class="photo-placeholder">🥂</div>
+                    </div>
+                    <div class="photo-card">
+                        <div class="photo-placeholder">💐</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Chat -->
+            <div class="tab-content" id="tab-chat">
+                <h2 class="section-title">Discussion</h2>
+                
+                <div class="chat-container">
+                    <div class="chat-header">
+                        <h3>Chat général</h3>
+                        <p style="color: var(--text-light); font-size: 0.9rem;">45 participants en ligne</p>
+                    </div>
+
+                    <div class="chat-messages" id="chatMessages">
+                        <div class="message">
+                            <div class="message-avatar">MD</div>
+                            <div class="message-content">
+                                <div class="message-bubble">
+                                    Bonjour à tous ! Trop hâte pour le grand jour ! 🎉
+                                </div>
+                                <div class="message-time">Marie • Aujourd'hui à 14:30</div>
+                            </div>
+                        </div>
+
+                        <div class="message own">
+                            <div class="message-avatar">SM</div>
+                            <div class="message-content">
+                                <div class="message-bubble">
+                                    Merci Marie ! On a hâte aussi ! 💕
+                                </div>
+                                <div class="message-time">Vous • Aujourd'hui à 14:32</div>
+                            </div>
+                        </div>
+
+                        <div class="message">
+                            <div class="message-avatar">PM</div>
+                            <div class="message-content">
+                                <div class="message-bubble">
+                                    Est-ce qu'il y aura un dress code particulier ?
+                                </div>
+                                <div class="message-time">Pierre • Aujourd'hui à 14:35</div>
+                            </div>
+                        </div>
+
+                        <div class="message own">
+                            <div class="message-avatar">SM</div>
+                            <div class="message-content">
+                                <div class="message-bubble">
+                                    Oui ! Tenue de soirée élégante, couleurs pastel de préférence 🌸
+                                </div>
+                                <div class="message-time">Vous • Aujourd'hui à 14:37</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="chat-input">
+                        <input type="text" placeholder="Écrivez votre message..." id="chatInput" onkeypress="handleChatEnter(event)">
+                        <button class="btn-send" onclick="sendMessage()">Envoyer</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modals -->
+    <div class="modal" id="modal-addGuest">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Ajouter un invité</h2>
+                <button class="btn-close" onclick="closeModal('addGuest')">&times;</button>
+            </div>
+            <form onsubmit="addGuest(event)">
+                <div class="form-group">
+                    <label>Nom complet</label>
+                    <input type="text" required placeholder="Jean Dupont">
+                </div>
+                <div class="form-group">
+                    <label>Email</label>
+                    <input type="email" required placeholder="jean.dupont@email.com">
+                </div>
+                <div class="form-group">
+                    <label>Nombre de personnes</label>
+                    <input type="number" min="1" value="1">
+                </div>
+                <div class="form-group">
+                    <label>Catégorie</label>
+                    <select>
+                        <option>Famille</option>
+                        <option>Amis</option>
+                        <option>Collègues</option>
+                        <option>Autre</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn-primary">Ajouter</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="modal" id="modal-addTable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Ajouter une table</h2>
+                <button class="btn-close" onclick="closeModal('addTable')">&times;</button>
+            </div>
+            <form onsubmit="addTable(event)">
+                <div class="form-group">
+                    <label>Nom de la table</label>
+                    <input type="text" required placeholder="Table 4 - VIP">
+                </div>
+                <div class="form-group">
+                    <label>Nombre de places</label>
+                    <input type="number" min="2" max="20" value="8">
+                </div>
+                <button type="submit" class="btn-primary">Créer la table</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="modal" id="modal-addGift">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Ajouter un cadeau</h2>
+                <button class="btn-close" onclick="closeModal('addGift')">&times;</button>
+            </div>
+            <form onsubmit="addGift(event)">
+                <div class="form-group">
+                    <label>Nom du cadeau</label>
+                    <input type="text" required placeholder="Ex: Robot ménager">
+                </div>
+                <div class="form-group">
+                    <label>Description</label>
+                    <textarea rows="3" placeholder="Description du cadeau..."></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Prix (€)</label>
+                    <input type="number" min="0" placeholder="150">
+                </div>
+                <div class="form-group">
+                    <label>Lien (optionnel)</label>
+                    <input type="url" placeholder="https://...">
+                </div>
+                <button type="submit" class="btn-primary">Ajouter à la liste</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Données simulées
+        let currentUser = null;
+        let messages = [];
+
+        // Authentification
+        function switchAuthTab(tab) {
+            document.querySelectorAll('.auth-tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.auth-form').forEach(f => f.classList.remove('active'));
+            
+            event.target.classList.add('active');
+            document.getElementById(tab + 'Form').classList.add('active');
+        }
+
+        function login(event) {
+            event.preventDefault();
+            const email = event.target.querySelector('input[type="email"]').value;
+            
+            // Simulation
+            currentUser = {
+                name: 'Sophie & Marc',
+                email: email,
+                event: 'Mariage Sophie & Marc'
+            };
+            
+            showApp();
+        }
+
+        function register(event) {
+            event.preventDefault();
+            const eventName = event.target.querySelector('input[type="text"]').value;
+            const email = event.target.querySelector('input[type="email"]').value;
+            
+            currentUser = {
+                name: eventName,
+                email: email,
+                event: eventName
+            };
+            
+            alert('Compte créé avec succès ! Bienvenue sur WedPlanner 🎉');
+            showApp();
+        }
+
+        function showApp() {
+            document.getElementById('authScreen').style.display = 'none';
+            document.getElementById('app').classList.add('active');
+            
+            // Mettre à jour les infos utilisateur
+            document.getElementById('userName').textContent = currentUser.name;
+            const initials = currentUser.name.split(' ').slice(0, 2).map(n => n[0]).join('');
+            document.getElementById('userAvatar').textContent = initials;
+        }
+
+        function logout() {
+            if (confirm('Êtes-vous sûr de vouloir vous déconnecter ?')) {
+                currentUser = null;
+                document.getElementById('authScreen').style.display = 'flex';
+                document.getElementById('app').classList.remove('active');
+            }
+        }
+
+        // Navigation
+        function switchTab(tab) {
+            document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            
+            event.target.classList.add('active');
+            document.getElementById('tab-' + tab).classList.add('active');
+        }
+
+        // Modals
+        function openModal(modalId) {
+            document.getElementById('modal-' + modalId).classList.add('active');
+        }
+
+        function closeModal(modalId) {
+            document.getElementById('modal-' + modalId).classList.remove('active');
+        }
+
+        // Fermer modal en cliquant à l'extérieur
+        document.querySelectorAll('.modal').forEach(modal => {
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) {
+                    modal.classList.remove('active');
+                }
+            });
+        });
+
+        // RSVP
+        function addGuest(event) {
+            event.preventDefault();
+            const name = event.target.querySelector('input[type="text"]').value;
+            alert(`Invité "${name}" ajouté avec succès ! Un email d'invitation a été envoyé.`);
+            closeModal('addGuest');
+            event.target.reset();
+        }
+
+        // Plan de table
+        function addTable(event) {
+            event.preventDefault();
+            const tableName = event.target.querySelector('input[type="text"]').value;
+            alert(`Table "${tableName}" créée avec succès !`);
+            closeModal('addTable');
+            event.target.reset();
+        }
+
+        // Cadeaux
+        function reserveGift(button) {
+            const giftCard = button.closest('.gift-card');
+            const giftName = giftCard.querySelector('h3').textContent;
+            
+            if (confirm(`Voulez-vous réserver "${giftName}" ?`)) {
+                button.textContent = '✓ Réservé';
+                button.classList.add('reserved');
+                button.disabled = true;
+                
+                // Mettre à jour le compteur
+                const counter = document.getElementById('giftsReserved');
+                counter.textContent = parseInt(counter.textContent) + 1;
+                
+                alert('Cadeau réservé avec succès ! Les mariés ont été notifiés 🎁');
+            }
+        }
+
+        function addGift(event) {
+            event.preventDefault();
+            const giftName = event.target.querySelector('input[type="text"]').value;
+            alert(`Cadeau "${giftName}" ajouté à la liste !`);
+            closeModal('addGift');
+            event.target.reset();
+        }
+
+        // Photos
+        function uploadPhotos(event) {
+            const files = event.target.files;
+            const grid = document.getElementById('photoGrid');
+            
+            for (let file of files) {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const photoCard = document.createElement('div');
+                    photoCard.className = 'photo-card';
+                    photoCard.innerHTML = `<img src="${e.target.result}" style="width: 100%; height: 100%; object-fit: cover;">`;
+                    grid.insertBefore(photoCard, grid.firstChild);
+                };
+                reader.readAsDataURL(file);
+            }
+            
+            // Mettre à jour le compteur
+            const counter = document.getElementById('photosCount');
+            counter.textContent = parseInt(counter.textContent) + files.length;
+            
+            alert(`${files.length} photo(s) ajoutée(s) avec succès ! 📸`);
+        }
+
+        // Chat
+        function sendMessage() {
+            const input = document.getElementById('chatInput');
+            const message = input.value.trim();
+            
+            if (message) {
+                const messagesContainer = document.getElementById('chatMessages');
+                const now = new Date();
+                const time = now.getHours() + ':' + (now.getMinutes() < 10 ? '0' : '') + now.getMinutes();
+                
+                const messageDiv = document.createElement('div');
+                messageDiv.className = 'message own';
+                messageDiv.innerHTML = `
+                    <div class="message-avatar">SM</div>
+                    <div class="message-content">
+                        <div class="message-bubble">${message}</div>
+                        <div class="message-time">Vous • Aujourd'hui à ${time}</div>
+                    </div>
+                `;
+                
+                messagesContainer.appendChild(messageDiv);
+                messagesContainer.scrollTop = messagesContainer.scrollHeight;
+                
+                input.value = '';
+            }
+        }
+
+        function handleChatEnter(event) {
+            if (event.key === 'Enter') {
+                sendMessage();
+            }
+        }
+
+        // Calculer les jours restants
+        function updateDaysLeft() {
+            const eventDate = new Date('2026-06-15');
+            const today = new Date();
+            const diffTime = eventDate - today;
+            const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+            document.getElementById('daysLeft').textContent = diffDays;
+        }
+
+        updateDaysLeft();
+    </script>
+</body>
+</html>
